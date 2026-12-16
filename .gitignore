@@ -1,0 +1,10 @@
+node_modules/
+artifacts/
+cache/
+public/Carpool.json
+public/deployment.json
+public/vendor/
+PRIVATE/
+*.pdf
+.env
+*.log
