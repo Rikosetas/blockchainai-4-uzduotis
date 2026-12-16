@@ -18,7 +18,7 @@ export async function deploy() {
     await (await carpool.connect(driver).createTrip('Vilnius - Kaunas', now + 3 * 86400, parseEther('0.01'), 3)).wait();
 
     const accounts = await Promise.all(people.map(async (name, i) => ({name, address: await (await provider.getSigner(i)).getAddress()})));
-    const config = {chainId: 31337, address: await carpool.getAddress(), accounts};
+    const config = {chainId: 31337, chainName: 'Hardhat 31337', rpcUrl: 'http://127.0.0.1:8545', explorer: '', address: await carpool.getAddress(), accounts};
     await fs.writeFile(path.join(root, 'public/deployment.json'), JSON.stringify(config, null, 1));
 
     console.log('Carpool deployed at ' + config.address);

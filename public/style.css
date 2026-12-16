@@ -63,3 +63,4 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
   .form { grid-template-columns: 1fr 1fr; }
   .form label:first-child, .form button { grid-column: 1 / -1; }
 }
+[hidden] { display: none !important; }

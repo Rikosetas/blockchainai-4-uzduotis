@@ -3,7 +3,8 @@ const DAY = 24 * 3600;
 const SEAT = ['laisva', 'rezervuota', 'atsisakyta', 'apmoketa', 'grazinta', 'skundas'];
 const Booked = 1, Disputed = 5;
 
-const rpc = new ethers.JsonRpcProvider('http://127.0.0.1:8545', undefined, {cacheTimeout: -1, pollingInterval: 500});
+const sepolia = new URLSearchParams(location.search).has('sepolia');
+let rpc, local;
 let config, abi, reader, platform;
 let wallet, account, writer;
 let busy = false, pending = '';
@@ -18,9 +19,11 @@ function nameOf(address) {
     return known ? known.name : short(address);
 }
 
-function status(text, kind = '') {
+function status(text, kind = '', txHash = '') {
     $('status').textContent = text;
     $('status').className = kind;
+    if (txHash && config.explorer)
+        $('status').append(' ', el('a', {href: config.explorer + '/tx/' + txHash, target: '_blank', rel: 'noopener', textContent: 'Etherscan'}));
 }
 
 function errorText(e) {
@@ -37,16 +40,16 @@ function el(tag, attrs = {}, ...children) {
 
 async function connect(provider, label) {
     const chainId = BigInt(await provider.request({method: 'eth_chainId'}));
-    if (chainId !== 31337n) {
-        $('network').textContent = 'tinklas ' + chainId + ', reikia 31337';
-        throw Error('Pinigine yra tinkle ' + chainId + '. Perjunk i Hardhat 31337 (http://127.0.0.1:8545).');
+    if (chainId !== BigInt(config.chainId)) {
+        $('network').textContent = 'tinklas ' + chainId + ', reikia ' + config.chainId;
+        throw Error('Pinigine yra tinkle ' + chainId + '. Perjunk i ' + config.chainName + ' (' + config.chainId + ').');
     }
     const signer = await new ethers.BrowserProvider(provider, undefined, {cacheTimeout: -1}).getSigner();
     wallet = provider;
     account = await signer.getAddress();
     writer = new ethers.Contract(config.address, abi, signer);
     $('account').textContent = label + ': ' + nameOf(account);
-    $('network').textContent = 'Hardhat 31337';
+    $('network').textContent = config.chainName;
     await refresh();
     status('Prisijungta kaip ' + nameOf(account) + '.', 'good');
 }
@@ -74,11 +77,13 @@ async function connectMetaMask() {
     const mm = window.ethereum;
     if (!mm) throw Error('MetaMask nerastas. Naudok testine paskyra.');
     await mm.request({method: 'eth_requestAccounts'});
+    const chainId = '0x' + config.chainId.toString(16);
     try {
-        await mm.request({method: 'wallet_switchEthereumChain', params: [{chainId: '0x7a69'}]});
+        await mm.request({method: 'wallet_switchEthereumChain', params: [{chainId}]});
     } catch (e) {
         if (e.code !== 4902) throw e;
-        await mm.request({method: 'wallet_addEthereumChain', params: [{chainId: '0x7a69', chainName: 'Hardhat 31337', rpcUrls: ['http://127.0.0.1:8545'], nativeCurrency: {name: 'ETH', symbol: 'ETH', decimals: 18}}]});
+        await mm.request({method: 'wallet_addEthereumChain', params: [{chainId, chainName: config.chainName, rpcUrls: [config.rpcUrl],
+            nativeCurrency: {name: 'ETH', symbol: 'ETH', decimals: 18}, blockExplorerUrls: config.explorer ? [config.explorer] : undefined}]});
     }
     await connect(mm, 'MetaMask');
 
@@ -110,7 +115,7 @@ async function send(label, method, args, value) {
         const tx = await writer[method](...args, value ? {value} : {});
         status('Issiusta ' + short(tx.hash) + ', laukiama bloko…');
         const receipt = await tx.wait();
-        status(label + ': patvirtinta bloke ' + receipt.blockNumber + ' (gas ' + receipt.gasUsed + ').', 'good');
+        status(label + ': patvirtinta bloke ' + receipt.blockNumber + ' (gas ' + receipt.gasUsed + ').', 'good', receipt.hash);
     } catch (e) {
         status(errorText(e), 'bad');
     }
@@ -214,8 +219,14 @@ for (const b of document.querySelectorAll('[data-hours]'))
     };
 
 try {
-    config = await (await fetch('deployment.json', {cache: 'no-store'})).json();
-    abi = (await (await fetch('Carpool.json', {cache: 'no-store'})).json()).abi;
+    const load = file => fetch(file, {cache: 'no-store'}).then(r => r.ok ? r.json() : Promise.reject(Error(file + ' nerastas')));
+    config = await load(sepolia ? 'deployment-sepolia.json' : 'deployment.json');
+    abi = (await load('Carpool.json')).abi;
+    local = config.chainId === 31337;
+    rpc = new ethers.JsonRpcProvider(config.rpcUrl, undefined, {cacheTimeout: -1, pollingInterval: local ? 500 : 4000});
+    $('chain').textContent = config.chainName;
+    $('testAccounts').hidden = !local;
+    for (const b of document.querySelectorAll('[data-hours]')) b.hidden = !local;
     reader = new ethers.Contract(config.address, abi, rpc);
     platform = await reader.platform();
     for (const a of config.accounts)
@@ -224,7 +235,7 @@ try {
 
     rpc.on('block', () => !busy && !document.activeElement?.matches('input') && refresh().catch(() => {}));
     await refresh();
-    status('Prisijunk per MetaMask arba pasirink testine paskyra.');
+    status(local ? 'Prisijunk per MetaMask arba pasirink testine paskyra.' : 'Prisijunk per MetaMask (' + config.chainName + ').');
 } catch (e) {
-    status('Sutartis nerasta. Paleisk npm run local. (' + errorText(e) + ')', 'bad');
+    status('Sutartis nerasta: ' + errorText(e) + '. Paleisk ' + (sepolia ? 'npm run deploy:sepolia' : 'npm run local') + '.', 'bad');
 }

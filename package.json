@@ -13,7 +13,8 @@
     "web": "node scripts/web.mjs",
     "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "keys": "node scripts/keys.mjs",
-    "gas": "node scripts/gas.mjs"
+    "gas": "node scripts/gas.mjs",
+    "deploy:sepolia": "node scripts/deploy-sepolia.mjs"
   },
   "dependencies": {
     "ethers": "6.15.0",
