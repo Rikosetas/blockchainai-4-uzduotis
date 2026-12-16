@@ -192,30 +192,30 @@ pagal instrukcija auksciau.
 
 ## Gas
 
-`npm run gas` (`scripts/gas.mjs`): vietinis Hardhat 3.21.2, chain 31337, hardfork `shanghai`, kodas v0.3.
+`npm run gas` (`scripts/gas.mjs`): vietinis Hardhat 3.21.2, chain 31337, hardfork `shanghai`, dabartinis `main` kodas (v0.3 su perrasytu sutarties formatavimu).
 Scenarijus: kelione, du keleiviai, antrasis anksti atsisako, pirmasis po isvykimo patvirtina,
 vairuotojas atsiima. Skaiciai is kvitu (`gasUsed`, `effectiveGasPrice`), ne is gas limito.
 
 | Veiksmas | gasUsed | effectiveGasPrice | Mokestis, ETH | value, ETH |
 |---|---:|---:|---:|---:|
-| `createTrip` | 162125 | 0.983743501 gwei | 0.000159489415099625 | 0.0 |
-| `book (1-as keleivis)` | 103276 | 0.861440104 gwei | 0.000088966088180704 | 0.01 |
-| `book (2-as keleivis)` | 86176 | 0.754130784 gwei | 0.000064987974441984 | 0.01 |
-| `cancelSeat (anksti)` | 77059 | 0.66013522 gwei | 0.00005086935991798 | 0.0 |
-| `confirmRide` | 58413 | 0.577830273 gwei | 0.000033752799736749 | 0.0 |
-| `withdraw (vairuotojas)` | 30391 | 0.505742126 gwei | 0.000015370008951266 | 0.0 |
+| `createTrip` | 162284 | 0.983777263 gwei | 0.000159651309348692 | 0.0 |
+| `book (1-as keleivis)` | 103262 | 0.861470319 gwei | 0.000088957148080578 | 0.01 |
+| `book (2-as keleivis)` | 86162 | 0.754157185 gwei | 0.00006497969137397 | 0.01 |
+| `cancelSeat (anksti)` | 76814 | 0.660158286 gwei | 0.000050709398580804 | 0.0 |
+| `confirmRide` | 58413 | 0.57784979 gwei | 0.00003375393978327 | 0.0 |
+| `withdraw (vairuotojas)` | 30391 | 0.505759208 gwei | 0.000015370528090328 | 0.0 |
 
 - `createTrip` brangiausias: saugomas marsruto tekstas ir nauja kelione (keli tusti lizdai tampa
   netusti, kiekvienas po 20 000 gas).
 - Antras `book` pigesnis lygiai 17 100 gas: `taken` keiciasi 1 -> 2, o ne 0 -> 1 (2 900 vietoj 20 000).
-- `cancelSeat` v0.3 kainuoja 77 059, v0.2 - 67 576: papildomai keleivis isimamas is saraso.
+- `cancelSeat` brangesnis nei v0.2 (67 576): papildomai keleivis isimamas is saraso.
 - `withdraw` pigiausias: vienas balansas nunulinamas (uz lizdo isvalyma dalis gas grazinama) ir
   issiunciamas ETH.
 - `effectiveGasPrice` kiekviename bloke mazeja: vietiniai blokai beveik tusti, o EIP-1559 bazinis
   mokestis tada kas bloka mazeja iki 12,5 %.
 
 Mokestis ir pervedama suma yra skirtingi dalykai. `book`: `value` 0.01 ETH nukeliauja i sutarti,
-o 103 276 gas x 0.861440104 gwei = 0.000088966088180704 ETH sumokama tinklui. `withdraw` turi
+o 103 262 gas x 0.861470319 gwei = 0.000088957148080578 ETH sumokama tinklui. `withdraw` turi
 `value` 0: ETH vairuotojui pervedamas sutarties viduje.
 
 `eth_call`: `trips(1)` nuskaitomas mazge (kodas ivykdomas, `estimateGas` rodo 34 683 gas), bet bloko
