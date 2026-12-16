@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect width="760" height="330" fill="#ffffff"/>
+
+  <text x="130" y="28" font-size="12" fill="#5e5e5e">kelione paskelbta</text>
+  <text x="390" y="28" font-size="12" fill="#5e5e5e" text-anchor="middle">24 h iki isvykimo</text>
+  <text x="520" y="28" font-size="13" fill="#1a1a1a" font-weight="600" text-anchor="middle">isvykimas</text>
+  <text x="640" y="28" font-size="12" fill="#5e5e5e" text-anchor="middle">24 h po isvykimo</text>
+
+  <line x1="390" y1="38" x2="390" y2="272" stroke="#b3b3b3" stroke-dasharray="4 4"/>
+  <line x1="520" y1="38" x2="520" y2="272" stroke="#1a1a1a" stroke-width="1.5"/>
+  <line x1="640" y1="38" x2="640" y2="272" stroke="#b3b3b3" stroke-dasharray="4 4"/>
+
+  <text x="20" y="69" font-size="13" fill="#1a1a1a" font-weight="600">Taisykle</text>
+  <rect x="130" y="50" width="260" height="30" fill="#e1f5ee" stroke="#0f6e56" stroke-width="0.8"/>
+  <text x="260" y="69" font-size="12" fill="#085041" text-anchor="middle">atsaukti nemokamai</text>
+  <rect x="390" y="50" width="130" height="30" fill="#faeeda" stroke="#854f0b" stroke-width="0.8"/>
+  <text x="455" y="69" font-size="12" fill="#633806" text-anchor="middle">50 % vairuotojui</text>
+  <rect x="520" y="50" width="120" height="30" fill="#eeedfe" stroke="#534ab7" stroke-width="0.8"/>
+  <text x="580" y="69" font-size="12" fill="#3c3489" text-anchor="middle">laukiama keleivio</text>
+  <rect x="640" y="50" width="110" height="30" fill="#efefef" stroke="#5e5e5e" stroke-width="0.8"/>
+  <text x="695" y="69" font-size="12" fill="#444444" text-anchor="middle">vairuotojo eile</text>
+
+  <text x="20" y="123" font-size="13" fill="#1a1a1a" font-weight="600">Keleivis</text>
+  <rect x="130" y="104" width="390" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a"/>
+  <text x="325" y="122" font-size="12" fill="#1a1a1a" text-anchor="middle">book, cancelSeat</text>
+  <rect x="520" y="104" width="230" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a"/>
+  <text x="635" y="122" font-size="12" fill="#1a1a1a" text-anchor="middle">confirmRide</text>
+  <rect x="520" y="138" width="120" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a"/>
+  <text x="580" y="156" font-size="12" fill="#1a1a1a" text-anchor="middle">reportProblem</text>
+
+  <text x="20" y="203" font-size="13" fill="#1a1a1a" font-weight="600">Vairuotojas</text>
+  <rect x="130" y="184" width="390" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a"/>
+  <text x="325" y="202" font-size="12" fill="#1a1a1a" text-anchor="middle">cancelTrip: visiems 100 %</text>
+  <rect x="640" y="184" width="110" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a"/>
+  <text x="695" y="202" font-size="12" fill="#1a1a1a" text-anchor="middle">claimPayment</text>
+
+  <text x="20" y="257" font-size="13" fill="#1a1a1a" font-weight="600">Platforma</text>
+  <rect x="520" y="238" width="230" height="28" rx="4" fill="#ffffff" stroke="#1a1a1a" stroke-dasharray="4 3"/>
+  <text x="635" y="256" font-size="12" fill="#1a1a1a" text-anchor="middle">resolve (tik po skundo)</text>
+
+  <text x="20" y="308" font-size="12" fill="#5e5e5e">Bet kuriuo metu: withdraw() isima tai, kas jau priskirta adresui.</text>
+</svg>
