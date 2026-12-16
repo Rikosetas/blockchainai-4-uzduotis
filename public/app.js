@@ -84,17 +84,25 @@ async function connectMetaMask() {
 
     if (!mm.carpoolListening) {
         mm.carpoolListening = true;
-        mm.on('accountsChanged', () => wallet === mm && connect(mm, 'MetaMask').catch(e => status(errorText(e), 'bad')));
-        mm.on('chainChanged', () => wallet === mm && connect(mm, 'MetaMask').catch(e => {
-            account = writer = null;
-            $('account').textContent = 'Neprisijungta';
-            status(errorText(e), 'bad');
-        }));
+        mm.on('accountsChanged', list => {
+            if (wallet !== mm) return;
+            if (!list.length) return disconnect('MetaMask atjungta.');
+            connect(mm, 'MetaMask').catch(e => disconnect(errorText(e)));
+        });
+        mm.on('chainChanged', () => wallet === mm && connect(mm, 'MetaMask').catch(e => disconnect(errorText(e))));
     }
+}
+
+function disconnect(reason) {
+    account = writer = null;
+    $('account').textContent = 'Neprisijungta';
+    status(reason, 'bad');
+    refresh().catch(() => {});
 }
 
 async function send(label, method, args, value) {
     if (!writer) return status('Pirma prisijunk.', 'bad');
+    if (busy) return status('Palauk, kol baigsis ankstesne transakcija.', 'bad');
     busy = true;
     pending = label;
     try {
@@ -126,9 +134,10 @@ async function refresh() {
 }
 
 function ticket(id, t, people, seats, now) {
+    const next = now + 1;
     const departure = Number(t.departure);
-    const departed = now >= departure;
-    const reviewOver = now > departure + DAY;
+    const departed = next >= departure;
+    const reviewOver = next > departure + DAY;
     const isDriver = same(account, t.driver);
     const isPlatform = same(account, platform);
     const mySeat = seats[people.findIndex(p => same(p, account))] ?? 0;
@@ -138,7 +147,7 @@ function ticket(id, t, people, seats, now) {
         ? el('button', {textContent: text, className: (ghost ? 'ghost' : '') + (allowed ? '' : ' no'), onclick: run})
         : null;
 
-    const fee = now + DAY <= departure ? 0n : t.price / 2n;
+    const fee = next + DAY <= departure ? 0n : t.price / 2n;
     const open = !t.cancelled && !departed;
 
     const stub = el('div', {className: 'stub'},
@@ -184,10 +193,17 @@ $('showAll').onchange = () => refresh();
 $('newTrip').onsubmit = async e => {
     e.preventDefault();
     const now = (await rpc.getBlock('latest')).timestamp;
-    const departure = now + Math.round(Number($('hours').value) * 3600);
-    let price;
-    try { price = ethers.parseEther($('price').value.trim()); } catch { return status('Kaina turi buti skaicius, pvz. 0.01', 'bad'); }
-    send('Kelione ' + $('route').value, 'createTrip', [$('route').value.trim(), departure, price, Number($('seats').value)]);
+    const route = $('route').value.trim(), hours = Number($('hours').value), seats = Number($('seats').value);
+    let price = 0n;
+    try { price = ethers.parseEther($('price').value.trim()); } catch {}
+
+    const bytes = new TextEncoder().encode(route).length;
+    if (bytes < 1 || bytes > 64) return status('Marsrutas turi buti 1-64 baitu (lietuviska raide = 2 baitai).', 'bad');
+    if (!(hours > 0)) return status('Isvykimas turi buti po teigiamo valandu skaiciaus.', 'bad');
+    if (price <= 0n) return status('Kaina turi buti teigiamas skaicius ETH, pvz. 0.01', 'bad');
+    if (!Number.isInteger(seats) || seats < 1 || seats > 8) return status('Vietu skaicius turi buti sveikasis nuo 1 iki 8.', 'bad');
+
+    send('Kelione ' + route, 'createTrip', [route, now + Math.round(hours * 3600), price, seats]);
 };
 
 for (const b of document.querySelectorAll('[data-hours]'))
