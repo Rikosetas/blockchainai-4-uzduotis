@@ -64,7 +64,10 @@ priimti ETH, o balansas pries issiunciant nunulinamas, todel antras `withdraw()`
 - Atmestas veiksmas nieko nepakeicia: Solidity atsaukia visa transakcija.
 - ETH sutartyje visada lygus balansu sumai plius dar neissprestu vietu kainoms. Tai tikrina testai.
 - Kiekvienas pokytis palieka ivyki: `TripCreated`, `SeatBooked`, `SeatCancelled`, `TripCancelled`,
-  `RidePaid`, `ProblemReported`, `ProblemResolved`, `Withdrawn`.
+  `SeatRefunded` (kiekvienam keleiviui atsaukus kelione), `RidePaid`, `ProblemReported`,
+  `ProblemResolved`, `Withdrawn`.
+- Atsisakes keleivis isimamas is keleiviu saraso, todel sarase niekada nebuna daugiau adresu nei
+  vietu ir `cancelTrip` ciklas visada trumpas (iki 8).
 
 ## Ko sutartis neuztikrina
 
@@ -74,6 +77,12 @@ priimti ETH, o balansas pries issiunciant nunulinamas, todel antras `withdraw()`
 - Keleivis, kuris neatvyko, bet vis tiek pasiskunde, perkelia sprendima platformai: sutartis negali
   atskirti, kuris is ju sako tiesa.
 - Laikas imamas is `block.timestamp`; kelios sekundes paklaidos valandu eiles terminams nesvarbios.
+- Skundas neturi termino platformai. Automatinis sprendimas po termino buvo svarstytas (DI perziura,
+  2 pastaba) ir atmestas: grazinimas pagal nutylejima skatintu skustis be pagrindo, o dalijimas
+  pusiau nubaustu ta, kuris sako tiesa.
+- Rezervacija iki 24 h pries isvykima nieko nekainuoja, todel galima laikyti vietas ir anksti jas
+  atleisti. Rezervacijos mokestis (3 pastaba) atmestas: jis apsunkintu modeli, o vairuotojas vis
+  tiek turi dar visa para naujiems keleiviams.
 
 ## Kuo tai skiriasi nuo bazinio prekybos modelio
 
@@ -168,10 +177,67 @@ busenos (`evm_snapshot`). Laikas valdomas `evm_setNextBlockTimestamp`, todel rib
 | duomenys, laikas, pakartojimai | blogi keliones duomenys, netiksli suma, nera vietu, veiksmai per anksti / per velai, antras patvirtinimas, antras `withdraw` |
 | busena ir pinigai | atmestas veiksmas nekeicia busenos; po kiekvieno scenarijaus ETH sutartyje = balansai + neissprestos vietos |
 
-Rezultatas: `tests 18, pass 18, fail 0`.
+Rezultatas v0.2: `tests 18, pass 18, fail 0`.
+
+v0.3 prideda `tests/review.test.mjs` (9 testai): DI perziuros radiniu patikra, ivykiu argumentai,
+pakartotiniai `cancelSeat`, `cancelTrip`, `reportProblem`, `resolve`, tikslios ribos (patvirtinti
+lygiai isvykimo metu, skustis lygiai +24 h), nelyginio wei kaina, marsruto ilgis baitais, keleivio
+`withdraw`. Rezultatas v0.3: `tests 27, pass 27, fail 0`.
 
 Rankiniu budu per sasaja (testinemis paskyromis) patikrinta: dvi rezervacijos, pasalinio
 "Atsaukti kelione" -> `Only driver`, atmetimas pinigines dialoge, atsisakymas 30 h ir 6 h iki
 isvykimo (0.01 ir 0.005 ETH), patvirtinimas ir vairuotojo `withdraw`, nauja kelione, skundas ir
 platformos grazinimas, isdestymas 1100 ir 375 tasku plociu. MetaMask eiga tikrinama pries gynima
 pagal instrukcija auksciau.
+
+## Gas
+
+`npm run gas` (`scripts/gas.mjs`): vietinis Hardhat 3.21.2, chain 31337, hardfork `shanghai`, kodas v0.3.
+Scenarijus: kelione, du keleiviai, antrasis anksti atsisako, pirmasis po isvykimo patvirtina,
+vairuotojas atsiima. Skaiciai is kvitu (`gasUsed`, `effectiveGasPrice`), ne is gas limito.
+
+| Veiksmas | gasUsed | effectiveGasPrice | Mokestis, ETH | value, ETH |
+|---|---:|---:|---:|---:|
+| `createTrip` | 162125 | 0.983743501 gwei | 0.000159489415099625 | 0.0 |
+| `book (1-as keleivis)` | 103276 | 0.861440104 gwei | 0.000088966088180704 | 0.01 |
+| `book (2-as keleivis)` | 86176 | 0.754130784 gwei | 0.000064987974441984 | 0.01 |
+| `cancelSeat (anksti)` | 77059 | 0.66013522 gwei | 0.00005086935991798 | 0.0 |
+| `confirmRide` | 58413 | 0.577830273 gwei | 0.000033752799736749 | 0.0 |
+| `withdraw (vairuotojas)` | 30391 | 0.505742126 gwei | 0.000015370008951266 | 0.0 |
+
+- `createTrip` brangiausias: saugomas marsruto tekstas ir nauja kelione (keli tusti lizdai tampa
+  netusti, kiekvienas po 20 000 gas).
+- Antras `book` pigesnis lygiai 17 100 gas: `taken` keiciasi 1 -> 2, o ne 0 -> 1 (2 900 vietoj 20 000).
+- `cancelSeat` v0.3 kainuoja 77 059, v0.2 - 67 576: papildomai keleivis isimamas is saraso.
+- `withdraw` pigiausias: vienas balansas nunulinamas (uz lizdo isvalyma dalis gas grazinama) ir
+  issiunciamas ETH.
+- `effectiveGasPrice` kiekviename bloke mazeja: vietiniai blokai beveik tusti, o EIP-1559 bazinis
+  mokestis tada kas bloka mazeja iki 12,5 %.
+
+Mokestis ir pervedama suma yra skirtingi dalykai. `book`: `value` 0.01 ETH nukeliauja i sutarti,
+o 103 276 gas x 0.861440104 gwei = 0.000088966088180704 ETH sumokama tinklui. `withdraw` turi
+`value` 0: ETH vairuotojui pervedamas sutarties viduje.
+
+`eth_call`: `trips(1)` nuskaitomas mazge (kodas ivykdomas, `estimateGas` rodo 34 683 gas), bet bloko
+numeris nepasikeicia (7 -> 7): transakcijos nera, niekas jos nepasiraso, ir uz ja nemokama.
+
+## v0.3: DI perziura
+
+Atskiras DI recenzentas (Claude Code, svarus kontekstas) perziurejo v0.2. Is 10 pastabu priimtos
+8, atmestos 2 (zr. "Ko sutartis neuztikrina").
+
+Svarbiausia: v0.2 atsisake keleiviai likdavo `passengers` sarase. Kas nors galejo daug kartu
+rezervuoti ir anksti atsisakyti (pinigai grizta visi), kol `cancelTrip` ciklas tampa per brangus
+ivykdyti. Testas "1: atsisake keleiviai isimami is saraso" su v0.2 sutartimi nukrenta (sarase lieka
+8 adresai), su v0.3 praeina.
+
+| Tie patys testai, tos pacios pradines salygos | v0.2 sutartis | v0.3 sutartis |
+|---|---|---|
+| `tests/carpool.test.mjs` (18) | 18 / 18 | 18 / 18 |
+| `tests/review.test.mjs` (9) | 7 / 9: nukrenta 1 ir 4 pastabu testai | 9 / 9 |
+| `cancelSeat` gasUsed | 67 576 | 77 059 |
+
+Pagerejo: uzdarytas `cancelTrip` uzblokavimas, atsaukus kelione matyti kiekvieno keleivio grazinimas,
+sasaja tikrina formos duomenis pries pinigine, neleidzia antros transakcijos kol vyksta pirma,
+24 h riba skaiciuoja pagal kita bloka, MetaMask atjungimas nebeiskelia naujo prisijungimo lango.
+Pablogejo: `cancelSeat` brangesnis 9 483 gas. Nepasikeite: kiti veiksmai ir ju gas.
