@@ -12,7 +12,8 @@
     "deploy": "node scripts/deploy.mjs",
     "web": "node scripts/web.mjs",
     "test": "node --test tests/carpool.test.mjs",
-    "keys": "node scripts/keys.mjs"
+    "keys": "node scripts/keys.mjs",
+    "gas": "node scripts/gas.mjs"
   },
   "dependencies": {
     "ethers": "6.15.0",
