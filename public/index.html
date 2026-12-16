@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carpool · pavezejimas</title>
+<link rel="stylesheet" href="style.css">
+<script src="vendor/ethers.umd.min.js" defer></script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header>
+ <div class="logo">Carpool <span>Hardhat 31337</span></div>
+ <div class="who">
+  <span id="account">Neprisijungta</span>
+  <span id="network" class="muted"></span>
+  <button id="connectMetaMask">MetaMask</button>
+ </div>
+ <div class="who" id="testAccounts"><span class="muted">Testine paskyra:</span></div>
+</header>
+
+<main>
+ <p id="status" role="status" aria-live="polite">Kraunama…</p>
+
+ <section class="wallet">
+  <div><small>Tavo balansas sutartyje</small><b id="balance">0</b> ETH</div>
+  <button id="withdraw">Atsiimti</button>
+ </section>
+
+ <section>
+  <h2>Keliones</h2>
+  <div id="trips"></div>
+ </section>
+
+ <section>
+  <h2>Nauja kelione</h2>
+  <form id="newTrip" class="form" novalidate>
+   <label>Marsrutas <input id="route" maxlength="64" placeholder="Vilnius - Kaunas" required></label>
+   <label>Isvyksta po, val. <input id="hours" inputmode="numeric" value="48" required></label>
+   <label>Vietos kaina, ETH <input id="price" inputmode="decimal" placeholder="0.01" required></label>
+   <label>Vietu (1-8) <input id="seats" inputmode="numeric" value="3" required></label>
+   <button>Paskelbti</button>
+  </form>
+ </section>
+
+ <section class="dev">
+  <span>Grandines laikas: <b id="chainTime">-</b></span>
+  <button class="ghost" data-hours="1">+1 h</button>
+  <button class="ghost" data-hours="24">+1 d</button>
+  <button class="ghost" data-hours="48">+2 d</button>
+  <label><input type="checkbox" id="showAll"> Rodyti ir neleidziamus mygtukus</label>
+ </section>
+</main>
+
+<dialog id="approve">
+ <form method="dialog">
+  <p>Testine pinigine</p>
+  <b id="approveText"></b>
+  <menu><button value="no" class="ghost">Atmesti</button><button value="yes">Patvirtinti</button></menu>
+ </form>
+</dialog>
+</body>
+</html>

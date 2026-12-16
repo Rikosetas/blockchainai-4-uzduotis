@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {JsonRpcProvider, ContractFactory, parseEther} from 'ethers';
 import {compile, root} from './compile.mjs';
 
-export const people = ['Platform', 'Driver', 'Passenger A', 'Passenger B', 'Stranger'];
+export const people = ['Platforma', 'Vairuotojas', 'Keleivis A', 'Keleivis B', 'Pasalinis'];
 
 export async function deploy() {
     const {abi, bytecode} = await compile();
