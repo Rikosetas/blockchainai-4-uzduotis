@@ -82,14 +82,96 @@ keleiviai su atskiromis vietomis, o taisykles priklauso nuo laiko iki ir po isvy
 ir mokamas atsisakymas, vairuotojo atsaukimas grazina visiems, neatvykes keleivis vis tiek moka,
 skundas uzsaldo tik vieno keleivio pinigus.
 
+## Sasaja
+
+Bilieto stiliaus puslapis (`public/`): `index.html`, `style.css` ir `app.js`, be karkaso.
+Kiekviena kelione yra bilietas: kaireje marsrutas, laikas, vietu kvadrateliai ir keleiviai,
+desineje tik tie mygtukai, kuriuos prisijungusi paskyra siuo metu gali paspausti.
+
+![Keleivio vaizdas](docs/ekranai/01-keleivis.jpg)
+
+| Mygtukas | Kas mato | Funkcija |
+|---|---|---|
+| Rezervuoti uz X ETH | ne vairuotojas ir ne platforma, kol yra vietu ir kelione neisvyko | `book(id)` + kaina |
+| Atsisakyti vietos (grazins X ETH) | keleivis iki isvykimo; suma jau rodo, ar bus 50 % mokestis | `cancelSeat(id)` |
+| Patvirtinti kelione | keleivis po isvykimo | `confirmRide(id)` |
+| Pranesti apie problema | keleivis per 24 h po isvykimo | `reportProblem(id)` |
+| Atsaukti kelione | vairuotojas iki isvykimo | `cancelTrip(id)` |
+| Pasiimti (prie keleivio) | vairuotojas, praejus 24 h po isvykimo | `claimPayment(id, keleivis)` |
+| Grazinti / Vairuotojui | platforma, kai keleivis pasiskunde | `resolve(id, keleivis, true/false)` |
+| Atsiimti | bet kas | `withdraw()` |
+| Paskelbti | bet kas, isskyrus platforma | `createTrip(...)` |
+| Keliones, vietos, balansas | visi, ir neprisijunge | `trips`, `getPassengers`, `seat`, `balance` (tik `eth_call`) |
+
+Paslepti mygtukai nera apsauga. Pazymejus "Rodyti ir neleidziamus mygtukus", sasaja rodo visus
+(neleidziami - su punktyriniu remeliu), o sutartis juos atmeta:
+
+![Neleistinas veiksmas](docs/ekranai/02-neleistinas-veiksmas.jpg)
+
+Transakcijos eiga matoma busenos eiluteje: "Patvirtink pinigineje" -> "Issiusta 0x..., laukiama
+bloko" -> "patvirtinta bloke N (gas G)". Atmetus pinigineje: "Atmesta pinigineje. Transakcija
+neissiusta." Pinigine kitame tinkle: "Pinigine yra tinkle N. Perjunk i Hardhat 31337". Pakeitus
+paskyra MetaMask, puslapis persijungia pats; nauji blokai (kito dalyvio veiksmas) atnaujina vaizda.
+
+Telefone bilietas sulankstomas: mygtukai po keleiviu sarasu.
+
+![Vairuotojas telefone](docs/ekranai/03-vairuotojas-telefone.jpg)
+
+`+1 h`, `+1 d`, `+2 d` pastumia vietines grandines laika (`evm_increaseTime`), kad butu galima
+parodyti 24 h taisykles. Tai Hardhat funkcija, ne sutarties.
+
 ## Paleidimas
 
+| | |
+|---|---|
+| Node.js | 22.24.0 (Hardhat 3.21.2 reikia >= 22.13) |
+| Priklausomybes | Hardhat 3.21.2, ethers 6.15.0, solc 0.8.30 (`package-lock.json`) |
+| Tinklas | Hardhat, RPC `http://127.0.0.1:8545`, chain ID 31337 (`0x7a69`) |
+| Svetaine | `http://127.0.0.1:5173` |
+
 ```
-npm install
-npm test           sutarties testai
-npm run local      Hardhat mazgas + diegimas + svetaine
+npm install        viena karta
+npm test           sutarties testai, mazgo nereikia
+npm run local      mazgas + kompiliavimas + diegimas + svetaine; Ctrl+C sustabdo
 ```
 
-Diegimas (`scripts/deploy.mjs`) naudoja viesas Hardhat paskyras: 0 Platforma, 1 Vairuotojas,
-2 Keleivis A, 3 Keleivis B, 4 Pasalinis. Vairuotojas iskart paskelbia kelione "Vilnius - Kaunas"
-po 3 dienu, 3 vietos po 0.01 ETH.
+Kiekvienas `npm run local` paleidzia tuscia grandine, todel demonstracija visada prasideda nuo
+pradines busenos. Rankiniu budu: `npm run node`, tada kitame lange `npm run deploy` ir `npm run web`.
+
+Kaip sasaja randa sutarti: `scripts/compile.mjs` iraso ABI i `public/Carpool.json`, o
+`scripts/deploy.mjs` iraso adresa ir paskyru vardus i `public/deployment.json`. `app.js` abu
+failus nuskaito paleidziant.
+
+Paskyros: viesos Hardhat paskyros 0 Platforma, 1 Vairuotojas, 2 Keleivis A, 3 Keleivis B,
+4 Pasalinis. Be MetaMask jas galima pasirinkti mygtukais "Testine paskyra"; kiekviena transakcija
+tada patvirtinama dialogu.
+
+MetaMask:
+
+1. Paspausti "MetaMask" - puslapis pats pasiulys prideti ir perjungti tinkla Hardhat 31337.
+2. Importuoti paskyra privaciu raktu: `npm run keys` atspausdina penkiu vaidmenu raktus (viesi
+   Hardhat raktai is mnemonikos `test test ... junk`). Realiu lesu jais nelaikyti.
+3. Po kiekvieno naujo `npm run local` MetaMask: Settings -> Advanced -> Clear activity tab data,
+   kad pinigine nenaudotu senu nonce.
+
+## Testai
+
+`npm test` paleidzia Hardhat tinkla tame paciame procese; kiekvienas testas pradeda nuo tos pacios
+busenos (`evm_snapshot`). Laikas valdomas `evm_setNextBlockTimestamp`, todel ribos tikrinamos tiksliai.
+
+| Grupe | Ka tikrina |
+|---|---|
+| pagrindine eiga | du keleiviai, patvirtinimas, vairuotojo `withdraw` tiksliai 2 x kaina |
+| atsaukimai | anksti 100 %, paskutines 24 h 50 %, lygiai 24 h dar nemokamai, vairuotojo atsaukimas visiems |
+| po isvykimo | vairuotojas tik po 24 h, abu platformos sprendimai, skundas po 24 h atmetamas |
+| teises | svetimas `cancelTrip`, `claimPayment`, `resolve`; vairuotojas ir platforma nerezervuoja; svetima vieta |
+| duomenys, laikas, pakartojimai | blogi keliones duomenys, netiksli suma, nera vietu, veiksmai per anksti / per velai, antras patvirtinimas, antras `withdraw` |
+| busena ir pinigai | atmestas veiksmas nekeicia busenos; po kiekvieno scenarijaus ETH sutartyje = balansai + neissprestos vietos |
+
+Rezultatas: `tests 18, pass 18, fail 0`.
+
+Rankiniu budu per sasaja (testinemis paskyromis) patikrinta: dvi rezervacijos, pasalinio
+"Atsaukti kelione" -> `Only driver`, atmetimas pinigines dialoge, atsisakymas 30 h ir 6 h iki
+isvykimo (0.01 ir 0.005 ETH), patvirtinimas ir vairuotojo `withdraw`, nauja kelione, skundas ir
+platformos grazinimas, isdestymas 1100 ir 375 tasku plociu. MetaMask eiga tikrinama pries gynima
+pagal instrukcija auksciau.
