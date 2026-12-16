@@ -29,6 +29,7 @@ contract Carpool {
     event SeatBooked(uint256 indexed tripId, address indexed passenger);
     event SeatCancelled(uint256 indexed tripId, address indexed passenger, uint256 refund, uint256 fee);
     event TripCancelled(uint256 indexed tripId);
+    event SeatRefunded(uint256 indexed tripId, address indexed passenger, uint256 amount);
     event RidePaid(uint256 indexed tripId, address indexed passenger, bool byDriverClaim);
     event ProblemReported(uint256 indexed tripId, address indexed passenger);
     event ProblemResolved(uint256 indexed tripId, address indexed passenger, bool refunded);
@@ -74,6 +75,16 @@ contract Carpool {
         uint256 fee = block.timestamp + FREE_CANCEL <= t.departure ? 0 : t.price * LATE_FEE / 100;
         t.taken -= 1;
         seat[id][msg.sender] = Seat.Cancelled;
+
+        address[] storage list = passengers[id];
+        for (uint256 i = 0; i < list.length; i++) {
+            if (list[i] == msg.sender) {
+                list[i] = list[list.length - 1];
+                list.pop();
+                break;
+            }
+        }
+
         balance[msg.sender] += t.price - fee;
         balance[t.driver] += fee;
         emit SeatCancelled(id, msg.sender, t.price - fee, fee);
@@ -91,6 +102,7 @@ contract Carpool {
             if (seat[id][p] == Seat.Booked) {
                 seat[id][p] = Seat.Refunded;
                 balance[p] += t.price;
+                emit SeatRefunded(id, p, t.price);
             }
         }
         emit TripCancelled(id);
