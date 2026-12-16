@@ -8,6 +8,8 @@ const key = process.env.DEPLOYER_KEY;
 const platform = process.env.PLATFORM;
 
 if (!key) throw Error('Nustatyk DEPLOYER_KEY (testines paskyros privatus raktas).');
+if (isAddress(key)) throw Error('DEPLOYER_KEY yra adresas (42 simboliai), o reikia privataus rakto (0x + 64 simboliai): MetaMask -> Account details -> Show private key.');
+if (!/^(0x)?[0-9a-fA-F]{64}$/.test(key)) throw Error('DEPLOYER_KEY neatrodo kaip privatus raktas: turi buti 64 sesioliktainiai simboliai (su 0x arba be).');
 if (!isAddress(platform)) throw Error('Nustatyk PLATFORM (kitos paskyros adresas).');
 
 const provider = new JsonRpcProvider(rpcUrl);

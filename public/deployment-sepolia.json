@@ -1,0 +1,22 @@
+{
+ "chainId": 11155111,
+ "chainName": "Sepolia",
+ "rpcUrl": "https://ethereum-sepolia-rpc.publicnode.com",
+ "explorer": "https://sepolia.etherscan.io",
+ "address": "0x68619C9a40406AB79112d0C2C6A9BeCc1F9288D0",
+ "deployTx": "0x131ba2a1f6d74ac796d50e3193efa77e6d24e36711addfdd2c4e69b895038f8e",
+ "accounts": [
+  {
+   "name": "Platforma",
+   "address": "0xe7c46fD7441104175c61dFa831958a76993c23B3"
+  },
+  {
+   "name": "Vairuotojas",
+   "address": "0x8E6D5E2bF2A50251955B60d0097b1091c499Fdde"
+  },
+  {
+   "name": "Keleivis",
+   "address": "0x8b6B094c7e3c9F6A0858215Ef43311F9755643fE"
+  }
+ ]
+}
