@@ -11,7 +11,7 @@
     "node": "hardhat node --hostname 127.0.0.1 --port 8545",
     "deploy": "node scripts/deploy.mjs",
     "web": "node scripts/web.mjs",
-    "test": "node --test tests/carpool.test.mjs",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
     "keys": "node scripts/keys.mjs",
     "gas": "node scripts/gas.mjs"
   },
