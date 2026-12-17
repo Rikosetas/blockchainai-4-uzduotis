@@ -5,7 +5,8 @@ import {BrowserProvider, ContractFactory, parseEther} from 'ethers';
 import {compile} from '../scripts/compile.mjs';
 
 const PRICE = parseEther('0.01');
-const HOUR = 3600, DAY = 24 * HOUR;
+const HOUR = 3600;
+const DAY = 24 * HOUR;
 const Seat = {None: 0n, Booked: 1n, Cancelled: 2n, Paid: 3n, Refunded: 4n, Disputed: 5n};
 
 describe('Carpool', () => {
@@ -15,30 +16,45 @@ describe('Carpool', () => {
         const connection = await network.connect('node');
         rpc = (method, params = []) => connection.provider.request({method, params});
         provider = new BrowserProvider(connection.provider, undefined, {cacheTimeout: -1});
-        [platform, driver, a, b, stranger] = await Promise.all([0, 1, 2, 3, 4].map(i => provider.getSigner(i)));
+
+        platform = await provider.getSigner(0);
+        driver = await provider.getSigner(1);
+        a = await provider.getSigner(2);
+        b = await provider.getSigner(3);
+        stranger = await provider.getSigner(4);
 
         const {abi, bytecode} = await compile();
         carpool = await new ContractFactory(abi, bytecode, platform).deploy(platform.address);
         departure = (await provider.getBlock('latest')).timestamp + 3 * DAY;
         await (await carpool.connect(driver).createTrip('Vilnius - Kaunas', departure, PRICE, 3)).wait();
     });
-    beforeEach(async () => { snap = await rpc('evm_snapshot'); });
-    afterEach(async () => { await rpc('evm_revert', [snap]); });
+
+    beforeEach(async () => {
+        snap = await rpc('evm_snapshot');
+    });
+
+    afterEach(async () => {
+        await rpc('evm_revert', [snap]);
+    });
 
     const as = signer => carpool.connect(signer);
     const send = async tx => (await tx).wait();
     const book = signer => send(as(signer).book(1, {value: PRICE}));
-    const at = async time => { await rpc('evm_setNextBlockTimestamp', [time]); };
+    const at = time => rpc('evm_setNextBlockTimestamp', [time]);
     const seatOf = signer => carpool.seat(1, signer.address);
 
     async function assertFundsMatch() {
         const people = [driver, a, b, stranger];
         let owed = 0n;
-        for (const p of people) owed += await carpool.balance(p.address);
+
         for (const p of people) {
+            owed += await carpool.balance(p.address);
+
             const s = await seatOf(p);
-            if (s === Seat.Booked || s === Seat.Disputed) owed += PRICE;
+            if (s === Seat.Booked || s === Seat.Disputed)
+                owed += PRICE;
         }
+
         assert.equal(await provider.getBalance(await carpool.getAddress()), owed);
     }
 
@@ -225,12 +241,15 @@ describe('Carpool', () => {
         });
 
         it('atmestas veiksmas nekeicia busenos', async () => {
+            const snapshot = async () => String([await carpool.trips(1), await seatOf(a), await carpool.balance(driver.address)]);
+
             await book(a);
-            const before = JSON.stringify([await carpool.trips(1), await seatOf(a), await carpool.balance(driver.address)].map(String));
+            const before = await snapshot();
+
             await assert.rejects(send(as(stranger).cancelTrip(1)), /Only driver/);
             await assert.rejects(send(as(a).confirmRide(1)), /Trip has not departed/);
-            const after = JSON.stringify([await carpool.trips(1), await seatOf(a), await carpool.balance(driver.address)].map(String));
-            assert.equal(after, before);
+
+            assert.equal(await snapshot(), before);
         });
     });
 });

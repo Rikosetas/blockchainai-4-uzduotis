@@ -14,7 +14,11 @@ describe('Carpool v0.3 perziuros testai', () => {
         const connection = await network.connect('node');
         rpc = (method, params = []) => connection.provider.request({method, params});
         provider = new BrowserProvider(connection.provider, undefined, {cacheTimeout: -1});
-        const signers = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => provider.getSigner(i)));
+
+        const signers = [];
+        for (let i = 0; i < 10; i++)
+            signers.push(await provider.getSigner(i));
+
         [platform, driver, a, b] = signers;
         others = signers.slice(2);
 
@@ -23,8 +27,14 @@ describe('Carpool v0.3 perziuros testai', () => {
         departure = (await provider.getBlock('latest')).timestamp + 3 * DAY;
         await (await carpool.connect(driver).createTrip('Vilnius - Kaunas', departure, PRICE, 3)).wait();
     });
-    beforeEach(async () => { snap = await rpc('evm_snapshot'); });
-    afterEach(async () => { await rpc('evm_revert', [snap]); });
+
+    beforeEach(async () => {
+        snap = await rpc('evm_snapshot');
+    });
+
+    afterEach(async () => {
+        await rpc('evm_revert', [snap]);
+    });
 
     const as = signer => carpool.connect(signer);
     const send = async tx => (await tx).wait();
@@ -33,11 +43,15 @@ describe('Carpool v0.3 perziuros testai', () => {
 
     async function assertFundsMatch() {
         let owed = 0n;
+
         for (const p of [driver, ...others]) {
             owed += await carpool.balance(p.address);
+
             const s = await carpool.seat(1, p.address);
-            if (s === 1n || s === 5n) owed += PRICE;
+            if (s === 1n || s === 5n)
+                owed += PRICE;
         }
+
         assert.equal(await provider.getBalance(await carpool.getAddress()), owed);
     }
 

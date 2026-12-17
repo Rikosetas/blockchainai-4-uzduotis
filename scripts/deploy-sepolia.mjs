@@ -7,15 +7,27 @@ const rpcUrl = process.env.SEPOLIA_RPC ?? 'https://ethereum-sepolia-rpc.publicno
 const key = process.env.DEPLOYER_KEY;
 const platform = process.env.PLATFORM;
 
-if (!key) throw Error('Nustatyk DEPLOYER_KEY (testines paskyros privatus raktas).');
-if (isAddress(key)) throw Error('DEPLOYER_KEY yra adresas (42 simboliai), o reikia privataus rakto (0x + 64 simboliai): MetaMask -> Account details -> Show private key.');
-if (!/^(0x)?[0-9a-fA-F]{64}$/.test(key)) throw Error('DEPLOYER_KEY neatrodo kaip privatus raktas: turi buti 64 sesioliktainiai simboliai (su 0x arba be).');
-if (!isAddress(platform)) throw Error('Nustatyk PLATFORM (kitos paskyros adresas).');
+if (!key)
+    throw Error('Nustatyk DEPLOYER_KEY (testines paskyros privatus raktas).');
+
+if (isAddress(key))
+    throw Error('DEPLOYER_KEY yra adresas (42 simboliai), o reikia privataus rakto (0x + 64 simboliai): MetaMask -> Account details -> Show private key.');
+
+if (!/^(0x)?[0-9a-fA-F]{64}$/.test(key))
+    throw Error('DEPLOYER_KEY neatrodo kaip privatus raktas: turi buti 64 sesioliktainiai simboliai (su 0x arba be).');
+
+if (!isAddress(platform))
+    throw Error('Nustatyk PLATFORM (kitos paskyros adresas).');
 
 const provider = new JsonRpcProvider(rpcUrl);
 const deployer = new Wallet(key, provider);
-if ((await provider.getNetwork()).chainId !== 11155111n) throw Error('RPC ' + rpcUrl + ' nera Sepolia.');
-if (platform.toLowerCase() === deployer.address.toLowerCase()) throw Error('PLATFORM turi buti kitas adresas nei diegejas.');
+
+if ((await provider.getNetwork()).chainId !== 11155111n)
+    throw Error('RPC ' + rpcUrl + ' nera Sepolia.');
+
+if (platform.toLowerCase() === deployer.address.toLowerCase())
+    throw Error('PLATFORM turi buti kitas adresas nei diegejas.');
+
 console.log('Diegejas ' + deployer.address + ', balansas ' + formatEther(await provider.getBalance(deployer.address)) + ' ETH');
 
 const {abi, bytecode} = await compile();
@@ -31,6 +43,7 @@ const config = {
     deployTx: receipt.hash,
     accounts: [{name: 'Platforma', address: platform}, {name: 'Vairuotojas', address: deployer.address}]
 };
+
 await fs.writeFile(path.join(root, 'public/deployment-sepolia.json'), JSON.stringify(config, null, 1));
 
 console.log('Carpool Sepolia tinkle: ' + config.explorer + '/address/' + config.address);
