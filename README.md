@@ -2,6 +2,8 @@
 
 4-oji praktine uzduotis (VU, Bloku grandiniu technologijos). Darbas individualus, modelis savas.
 
+## Sprendziama problema
+
 Vairuotojas vaziuoja is Vilniaus i Kauna ir turi tris laisvas vietas. Keleiviai nori vietos
 rezervuoti is anksto, bet nenori moketi zmogui, kuris gali neatvaziuoti. Vairuotojas nenori
 laikyti vietos zmogui, kuris paskutine minute persigalvos. Sutartis `Carpool.sol` paima keleivio
@@ -9,7 +11,18 @@ pinigus rezervuojant ir paleidzia juos tik tada, kai aisku, kas ivyko.
 
 Viena sutartis aptarnauja daug kelioniu; kiekvienoje keli keleiviai, kiekvienas su savo vieta.
 
-## Laikas nusprendzia, kas leidziama
+## Dalyviai ir ju teises
+
+Vairuotojas: paskelbti kelione, ja atsaukti iki isvykimo, po 24 h pasiimti nepatvirtintu vietu kaina.
+
+Keleivis: rezervuoti viena vieta kelioneje, jos atsisakyti iki isvykimo, po isvykimo patvirtinti
+arba skustis.
+
+Platforma: tik isspresti skundus. Ji nustatoma diegiant ir pati negali nei vaziuoti, nei rezervuoti.
+
+Bet kas: skaityti keliones ir vietas, atsiimti savo balansa per `withdraw()`.
+
+## Proceso taisykles: laikas nusprendzia, kas leidziama
 
 ![Kelione laike](docs/laikas.svg)
 
@@ -24,18 +37,7 @@ Visas modelis remiasi vienu tasku: isvykimo laiku, kuri vairuotojas nurodo skelb
   apmokamas ir neatvykes keleivis: vieta buvo laikoma jam.
 - Skunda isnagrineja platforma (`resolve`): grazina pinigus keleiviui arba atiduoda vairuotojui.
 
-## Kas ka gali
-
-Vairuotojas: paskelbti kelione, ja atsaukti iki isvykimo, po 24 h pasiimti nepatvirtintu vietu kaina.
-
-Keleivis: rezervuoti viena vieta kelioneje, jos atsisakyti iki isvykimo, po isvykimo patvirtinti
-arba skustis.
-
-Platforma: tik isspresti skundus. Ji nustatoma diegiant ir pati negali nei vaziuoti, nei rezervuoti.
-
-Bet kas: skaityti keliones ir vietas, atsiimti savo balansa per `withdraw()`.
-
-## Vietos busenos
+### Vietos busenos
 
 ![Vietos busenos](docs/busenos.svg)
 
@@ -43,7 +45,18 @@ Kiekviena keleivio vieta turi savo busena. `Booked` yra vienintele busena, is ku
 daryti; `Paid`, `Cancelled` ir `Refunded` yra galutines, todel ta pati vieta negali buti apmoketa
 ar grazinta du kartus. Tas pats adresas toje pacioje kelioneje rezervuoja tik viena karta.
 
-## Viena kelione nuo pradzios iki galo
+## Pagrindiniai scenarijai
+
+| Scenarijus | Eiga | Rezultatas |
+|---|---|---|
+| Sekminga kelione | `book` -> isvykimas -> `confirmRide` -> `withdraw` | vairuotojas gauna kaina |
+| Ankstyvas atsisakymas | `book` -> `cancelSeat` daugiau nei 24 h iki isvykimo | keleivis atgauna 100 % |
+| Velyvas atsisakymas | `book` -> `cancelSeat` paskutines 24 h | po 50 % keleiviui ir vairuotojui |
+| Vairuotojas atsaukia | `book` -> `cancelTrip` iki isvykimo | visi keleiviai atgauna 100 % |
+| Keleivis tyli arba neatvyko | `book` -> isvykimas -> 24 h -> `claimPayment` | vairuotojas gauna kaina |
+| Skundas | `book` -> isvykimas -> `reportProblem` -> `resolve` | platforma grazina keleiviui arba sumoka vairuotojui |
+
+### Seku diagrama: sekminga kelione
 
 ![Seku diagrama](docs/seka.svg)
 
@@ -69,7 +82,7 @@ priimti ETH, o balansas pries issiunciant nunulinamas, todel antras `withdraw()`
 - Atsisakes keleivis isimamas is keleiviu saraso, todel sarase niekada nebuna daugiau adresu nei
   vietu ir `cancelTrip` ciklas visada trumpas (iki 8).
 
-## Ko sutartis neuztikrina
+## Prielaidos ir apribojimai
 
 - Ji nezino, ar automobilis tikrai atvaziavo. Ji remiasi keleivio patvirtinimu, laiku ir platforma.
 - Nesazininga platforma gali neteisingai isspresti skunda, o neveikianti platforma palieka skunda
@@ -106,7 +119,7 @@ mygtukai "+1 h", "+1 d", "+2 d" leidzia parodyti, kaip taisykles keiciasi. Testu
 grupes "atsaukimai" (100 %, 50 %, lygiai 24 h riba) ir "po isvykimo" (tylus keleivis, abu platformos
 sprendimai), o `review.test.mjs` tikrina, kad nelyginio wei kainos dalys sudeda visa kaina.
 Atmestu alternatyvu (automatinis ginco sprendimas, rezervacijos mokestis) priezastys pateiktos
-skyriuje "Ko sutartis neuztikrina".
+skyriuje "Prielaidos ir apribojimai".
 
 ## Sasaja
 
