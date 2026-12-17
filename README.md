@@ -87,9 +87,26 @@ priimti ETH, o balansas pries issiunciant nunulinamas, todel antras `withdraw()`
 ## Kuo tai skiriasi nuo bazinio prekybos modelio
 
 Prekyboje vienas pirkejas moka vienam pardavejui uz viena preke. Cia viename procese keli
-keleiviai su atskiromis vietomis, o taisykles priklauso nuo laiko iki ir po isvykimo: nemokamas
-ir mokamas atsisakymas, vairuotojo atsaukimas grazina visiems, neatvykes keleivis vis tiek moka,
-skundas uzsaldo tik vieno keleivio pinigus.
+keleiviai su atskiromis vietomis, o taisykles priklauso nuo laiko iki ir po isvykimo.
+
+| Taisykle | Bazinis prekybos modelis | Carpool |
+|---|---|---|
+| Keli dalyviai viename procese | 1 pirkejas, 1 preke | kelioneje 1-8 vietos, kiekvienas keleivis turi atskira vieta su savo busena (`book`, `seat`, `getPassengers`) |
+| Daug procesu vienoje sutartyje | vienas uzsakymas | daug kelioniu (`createTrip`, `tripCount`) |
+| Atsisakymas priklauso nuo laiko | atsaukti galima iki patvirtinimo | daugiau nei 24 h iki isvykimo grazinama 100 %, veliau 50 % atitenka vairuotojui (`cancelSeat`, `FREE_CANCEL`, `LATE_FEE`) |
+| Vairuotojo atsaukimas | nera | `cancelTrip` grazina visiems keleiviams, kiekvienam ivykis `SeatRefunded` |
+| Patvirtinimas po ivykio | pirkejas patvirtina gavima | keleivis patvirtina per 24 h po isvykimo (`confirmRide`, `REVIEW`) |
+| Tylus ar neatvykes keleivis | nera | po 24 h vairuotojas pasiima kaina (`claimPayment`), nes vieta buvo laikoma jam |
+| Gincai | nera | `reportProblem` uzsaldo tik to keleivio pinigus, platforma sprendzia `resolve` (grazinti arba sumoketi vairuotojui) |
+| Treciasis vaidmuo | kurjeris | platforma: tik sprendzia gincus, pati negali nei vaziuoti, nei rezervuoti |
+| Ismokejimas | - | visi pinigai tik per `withdraw` (pull payment) |
+
+Kiekviena taisykle pasiekiama per DApp: atsisakymo mygtukas is anksto rodo grazinama suma, o laiko
+mygtukai "+1 h", "+1 d", "+2 d" leidzia parodyti, kaip taisykles keiciasi. Testuose jas tikrina
+grupes "atsaukimai" (100 %, 50 %, lygiai 24 h riba) ir "po isvykimo" (tylus keleivis, abu platformos
+sprendimai), o `review.test.mjs` tikrina, kad nelyginio wei kainos dalys sudeda visa kaina.
+Atmestu alternatyvu (automatinis ginco sprendimas, rezervacijos mokestis) priezastys pateiktos
+skyriuje "Ko sutartis neuztikrina".
 
 ## Sasaja
 
